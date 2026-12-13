@@ -385,7 +385,7 @@ class VoiceyBackend:
                 if isinstance(d.get("speaker"), str):
                     self.speaker = d["speaker"]
                 if isinstance(d.get("speed"), (int, float)):
-                    self.speed = max(0.7, min(2.0, float(d["speed"])))
+                    self.speed = max(0.1, min(2.0, float(d["speed"])))
                 if isinstance(d.get("volume"), (int, float)):
                     self.volume = max(0.0, min(1.0, float(d["volume"])))
                 if isinstance(d.get("output_device"), str):
@@ -647,7 +647,7 @@ class VoiceyBackend:
             if self.speaker in KOKORO_SPEAKERS and self.active_model == "kokoro":
                 threading.Thread(target=self.ensure_model, daemon=True).start()
         if "speed" in patch:
-            self.speed = max(0.7, min(2.0, float(patch["speed"])))
+            self.speed = max(0.1, min(2.0, float(patch["speed"])))
         if "volume" in patch:
             self.volume = max(0.0, min(1.0, float(patch["volume"])))
         if "output_device" in patch and isinstance(patch["output_device"], str):

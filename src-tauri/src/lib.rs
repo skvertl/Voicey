@@ -13,22 +13,25 @@ use std::os::windows::process::CommandExt;
 struct BackendProcess(Mutex<Option<Child>>);
 
 fn find_backend_script(app: &tauri::AppHandle) -> Option<(PathBuf, PathBuf)> {
-    // 1. Installed resource directory
+    let mut dirs: Vec<PathBuf> = Vec::new();
     if let Ok(res_dir) = app.path().resource_dir() {
-        let script = res_dir.join("backend").join("app.py");
-        if script.exists() {
-            return Some((res_dir, script));
-        }
+        dirs.push(res_dir.clone());
+        dirs.push(res_dir.join("_up_"));
     }
-    // 2. Development / portable folder next to executable
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            for candidate in [dir.to_path_buf(), dir.join(".."), dir.join("..").join("..")] {
-                let script = candidate.join("backend").join("app.py");
-                if script.exists() {
-                    return Some((candidate, script));
-                }
-            }
+            dirs.push(dir.to_path_buf());
+            dirs.push(dir.join("_up_"));
+            dirs.push(dir.join(".."));
+            dirs.push(dir.join("..").join(".."));
+        }
+    }
+    dirs.push(PathBuf::from(r"D:\Voicey"));
+
+    for base in dirs {
+        let script = base.join("backend").join("app.py");
+        if script.exists() {
+            return Some((base, script));
         }
     }
     None

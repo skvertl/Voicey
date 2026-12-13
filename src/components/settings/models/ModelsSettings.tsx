@@ -224,8 +224,8 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   return (
     <div className="max-w-3xl w-full mx-auto space-y-5">
       {/* Search, sort & refresh toolbar */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="flex items-center gap-2.5">
+        <div className="relative flex-1 min-w-0">
           <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
@@ -244,12 +244,14 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
             </button>
           )}
         </div>
-        <Dropdown
-          options={sortOptions}
-          selectedValue={sortBy}
-          onSelect={(v) => setSortBy(v as SortKey)}
-        />
-        <Button variant="ghost" size="sm" onClick={refresh}>
+        <div className="shrink-0">
+          <Dropdown
+            options={sortOptions}
+            selectedValue={sortBy}
+            onSelect={(v) => setSortBy(v as SortKey)}
+          />
+        </div>
+        <Button variant="ghost" size="sm" onClick={refresh} className="shrink-0">
           <RefreshCw className="w-3.5 h-3.5" />
         </Button>
       </div>

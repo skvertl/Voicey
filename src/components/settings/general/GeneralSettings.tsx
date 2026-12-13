@@ -268,7 +268,7 @@ export const GeneralSettings: React.FC<GeneralSettingsProps> = ({
         <Slider
           value={status.speed}
           onChange={(v) => onPatch({ speed: v })}
-          min={0.7}
+          min={0.1}
           max={2.0}
           step={0.05}
           label={t("general.speed")}

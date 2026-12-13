@@ -34,7 +34,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   placement = "below",
   tone = "brand",
 }) => {
-  const { t } = useTranslation();
+  // Remove useTranslation call
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);

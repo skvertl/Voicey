@@ -65,7 +65,7 @@ export const AboutSettings: React.FC<AboutSettingsProps> = ({
           description={t("about.version.description")}
           grouped={true}
         >
-          <span className="text-sm font-mono">v0.3.0</span>
+          <span className="text-sm font-mono">v0.4.0</span>
         </SettingContainer>
 
         <SettingContainer

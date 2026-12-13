@@ -1,6 +1,6 @@
 [package]
 name = "voicey"
-version = "0.3.0"
+version = "0.4.0"
 description = "Fast, private, local Text-to-Speech desktop app for Windows"
 authors = ["skvertl"]
 edition = "2021"

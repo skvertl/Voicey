@@ -34,14 +34,29 @@ fn find_backend_script(app: &tauri::AppHandle) -> Option<(PathBuf, PathBuf)> {
     None
 }
 
+fn find_pythonw(base_dir: &PathBuf) -> PathBuf {
+    if let Ok(env_py) = std::env::var("VOICEY_PYTHON") {
+        let p = PathBuf::from(env_py);
+        if p.exists() {
+            return p;
+        }
+    }
+    let candidates = [
+        base_dir.join(".venv").join("Scripts").join("pythonw.exe"),
+        PathBuf::from(r"D:\Voicey\.venv\Scripts\pythonw.exe"),
+        PathBuf::from(r"D:\Qwen3-TTS\.venv\Scripts\pythonw.exe"),
+    ];
+    for c in candidates {
+        if c.exists() {
+            return c;
+        }
+    }
+    PathBuf::from("pythonw.exe")
+}
+
 fn spawn_backend(app: &tauri::AppHandle) -> Option<Child> {
     let (base_dir, script) = find_backend_script(app)?;
-    let venv_pyw = base_dir.join(".venv").join("Scripts").join("pythonw.exe");
-    let python_bin = if venv_pyw.exists() {
-        venv_pyw
-    } else {
-        PathBuf::from("pythonw.exe")
-    };
+    let python_bin = find_pythonw(&base_dir);
 
     let mut cmd = Command::new(python_bin);
     cmd.arg(&script).arg("--headless").current_dir(&base_dir);

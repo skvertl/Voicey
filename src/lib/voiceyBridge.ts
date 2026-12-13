@@ -51,13 +51,18 @@ export interface HistoryEntry {
   time: string;
 }
 
+const API_BASE =
+  typeof window !== "undefined" && window.location.port === "47833"
+    ? ""
+    : "http://127.0.0.1:47833";
+
 async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(path);
+  const res = await fetch(`${API_BASE}${path}`);
   return await res.json();
 }
 
 async function apiPost<T>(path: string, body?: Record<string, unknown>): Promise<T> {
-  const res = await fetch(path, {
+  const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,

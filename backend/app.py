@@ -45,6 +45,7 @@ import pystray
 import sounddevice as sd
 import uvicorn
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from num2words import num2words
 from PIL import Image, ImageDraw
@@ -1364,6 +1365,12 @@ class VoiceyBackend:
 
 backend = VoiceyBackend()
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class SpeakReq(BaseModel):
@@ -1543,21 +1550,26 @@ def run_server():
 
 
 if __name__ == "__main__":
+    headless = "--headless" in sys.argv
     threading.Thread(target=run_server, daemon=True).start()
     threading.Thread(target=backend._idle_watcher, daemon=True).start()
     threading.Thread(target=backend._win_hotkey_loop, daemon=True).start()
     threading.Thread(target=backend.ensure_model, daemon=True).start()
 
-    time.sleep(0.25)
-    backend.open_ui(hidden=backend.start_hidden)
+    if headless:
+        while not backend._exiting:
+            time.sleep(0.5)
+    else:
+        time.sleep(0.25)
+        backend.open_ui(hidden=backend.start_hidden)
 
-    menu = pystray.Menu(
-        pystray.MenuItem("Показать / Свернуть Voicey", lambda icon, item: backend.toggle_ui(), default=True),
-        pystray.MenuItem("Озвучить буфер обмена", lambda icon, item: backend.speak_clipboard()),
-        pystray.MenuItem("Стоп", lambda icon, item: backend.stop_speaking()),
-        pystray.Menu.SEPARATOR,
-        pystray.MenuItem("Выгрузить модель", lambda icon, item: backend.unload_model()),
-        pystray.MenuItem("Выход", lambda icon, item: backend.quit_app()),
-    )
-    backend.icon = pystray.Icon("Voicey", backend._create_tray_image(), "Voicey", menu)
-    backend.icon.run()
+        menu = pystray.Menu(
+            pystray.MenuItem("Показать / Свернуть Voicey", lambda icon, item: backend.toggle_ui(), default=True),
+            pystray.MenuItem("Озвучить буфер обмена", lambda icon, item: backend.speak_clipboard()),
+            pystray.MenuItem("Стоп", lambda icon, item: backend.stop_speaking()),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Выгрузить модель", lambda icon, item: backend.unload_model()),
+            pystray.MenuItem("Выход", lambda icon, item: backend.quit_app()),
+        )
+        backend.icon = pystray.Icon("Voicey", backend._create_tray_image(), "Voicey", menu)
+        backend.icon.run()

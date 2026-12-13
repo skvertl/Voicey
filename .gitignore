@@ -11,6 +11,8 @@ __pycache__/
 venv/
 models/
 .webview2/
+src-tauri/target/
+src-tauri/gen/
 
 # Node & Build
 node_modules/

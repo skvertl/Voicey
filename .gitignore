@@ -1,0 +1,29 @@
+# Logs & Runtime
+logs/
+*.log
+voicey.log
+settings.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+models/
+.webview2/
+
+# Node & Build
+node_modules/
+dist/
+dist-ssr/
+package-lock.json
+bun.lock
+*.local
+*.local.*
+
+# Editors & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

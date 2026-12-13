@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 
 export interface DropdownOption {
   value: string;
@@ -122,7 +121,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
         >
           {options.length === 0 ? (
             <div className="px-2 py-1.5 text-sm text-ink-3">
-              {t("common.noOptionsFound")}
+              No options found
             </div>
           ) : (
             options.map((option) => {

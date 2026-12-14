@@ -176,7 +176,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         </div>
 
         <div
-          className="flex justify-end"
+          className="flex items-center justify-center"
           onClick={(e) => e.stopPropagation()}
         >
           {m.installed ? (
@@ -188,7 +188,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
                   refresh();
                 }}
                 title={t("models.delete")}
-                className="p-1.5 rounded-md text-ink-3 hover:text-error hover:bg-error-wash transition-colors cursor-pointer"
+                className="flex items-center justify-center w-7 h-7 rounded-md text-ink-3 hover:text-error hover:bg-error-wash transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -203,7 +203,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
                 refresh();
               }}
               title={t("models.download")}
-              className="p-1.5 rounded-md hover:bg-wash transition-colors cursor-pointer"
+              className="flex items-center justify-center w-7 h-7 rounded-md hover:bg-wash transition-colors cursor-pointer"
             >
               <DownloadMark accent />
             </button>
@@ -227,12 +227,12 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
       <span className="text-center">{t("models.colQuality")}</span>
       <span className="text-center">{t("models.colSpeed")}</span>
       <span className="text-right">{t("models.colSize")}</span>
-      <div ref={legendRef} className="relative flex justify-end">
+      <div ref={legendRef} className="relative flex items-center justify-center">
         <button
           type="button"
           onClick={() => setLegendOpen((v) => !v)}
           title={t("models.legendTitle")}
-          className="p-1 rounded-full text-ink-3 hover:text-text hover:bg-wash cursor-pointer"
+          className="flex items-center justify-center w-7 h-7 rounded-full text-ink-3 hover:text-text hover:bg-wash cursor-pointer"
         >
           <CircleHelp className="w-4 h-4" />
         </button>

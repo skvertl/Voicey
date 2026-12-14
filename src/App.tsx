@@ -130,8 +130,10 @@ function App() {
   };
 
   if (isOverlay) {
+    document.documentElement.style.background = "transparent";
+    document.body.style.background = "transparent";
     return (
-      <div className="h-screen w-screen flex items-center justify-between gap-3 px-4 bg-background/95 border border-logo-primary/50 rounded-full select-none text-text overflow-hidden">
+      <div className="h-screen w-screen flex items-center justify-between gap-3 px-4 bg-[#141416] border border-logo-primary/45 rounded-full select-none text-text overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={`w-2.5 h-2.5 rounded-full shrink-0 ${

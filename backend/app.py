@@ -1036,8 +1036,6 @@ class VoiceyBackend:
 
         chunks = split_into_chunks(text, strip_urls=self.strip_urls, max_chars=120)
         if not chunks:
-            if self.audio_feedback:
-                self._play_chime(soft=True)
             return
 
         if save_history:
@@ -1175,8 +1173,6 @@ class VoiceyBackend:
                 pyperclip.copy(old_clip)
             except Exception:
                 pass
-        if self.audio_feedback:
-            self._play_chime(soft=True)
         return ""
 
     def _play_chime(self, soft: bool = False):

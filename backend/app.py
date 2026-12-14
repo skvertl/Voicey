@@ -35,6 +35,8 @@ except OSError:
     raise SystemExit("Voicey is already running.")
 
 VOICEY_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if VOICEY_DIR.startswith("\\\\?\\"):
+    VOICEY_DIR = VOICEY_DIR[4:]
 _log_file = open(os.path.join(VOICEY_DIR, "voicey.log"), "w", encoding="utf-8", buffering=1)
 sys.stdout = _log_file
 sys.stderr = _log_file
@@ -1542,7 +1544,8 @@ async def no_cache_middleware(request, call_next):
     return response
 
 
-app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="static")
+if os.path.isdir(DIST_DIR):
+    app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="static")
 
 
 def run_server():

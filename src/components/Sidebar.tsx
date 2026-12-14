@@ -63,7 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
       <div className="w-full py-3 px-2 border-t border-line/60 flex items-center justify-between text-[11px] text-ink-3 font-mono">
         <span>Voicey</span>
-        <span>v0.4.2</span>
+        <span>v0.4.3</span>
       </div>
     </div>
   );

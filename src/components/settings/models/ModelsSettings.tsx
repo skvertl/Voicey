@@ -111,7 +111,13 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
       <div
         key={m.id}
         onClick={handleRowClick}
-        className={`group grid grid-cols-[1fr_72px_72px_72px_36px] items-center gap-2 px-3 py-2.5 rounded-xl border transition-colors ${
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 72px 72px 72px 36px",
+          alignItems: "center",
+          gap: "8px",
+        }}
+        className={`group px-3 py-2.5 rounded-xl border transition-colors ${
           m.active
             ? "border-logo-primary/50 bg-logo-primary/12"
             : clickable
@@ -196,7 +202,15 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   };
 
   const renderTableHeader = () => (
-    <div className="grid grid-cols-[1fr_72px_72px_72px_36px] items-center gap-2 px-3 pb-1.5 border-b border-line text-xs font-medium text-ink-3 select-none">
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "1fr 72px 72px 72px 36px",
+        alignItems: "center",
+        gap: "8px",
+      }}
+      className="px-3 pb-1.5 border-b border-line text-xs font-medium text-ink-3 select-none"
+    >
       <span>{t("models.colModel")}</span>
       <span className="text-center">{t("models.colQuality")}</span>
       <span className="text-center">{t("models.colSpeed")}</span>
@@ -225,20 +239,20 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     <div className="max-w-3xl w-full mx-auto space-y-5">
       {/* Search, sort & refresh toolbar */}
       <div className="flex items-center gap-2.5">
-        <div className="relative flex-1 min-w-0">
-          <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="flex items-center gap-2 flex-1 min-w-0 rounded-xl border border-line bg-wash/40 px-3 py-2 focus-within:border-logo-primary transition-colors">
+          <Search className="w-4 h-4 text-ink-3 shrink-0" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("models.searchPlaceholder")}
-            className="w-full rounded-xl border border-line bg-wash/40 pl-9 pr-8 py-2 text-xs text-text placeholder:text-ink-3 focus:outline-none focus:border-logo-primary select-text"
+            className="w-full min-w-0 bg-transparent text-xs text-text placeholder:text-ink-3 focus:outline-none select-text"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-3 hover:text-text cursor-pointer"
+              className="text-ink-3 hover:text-text cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>

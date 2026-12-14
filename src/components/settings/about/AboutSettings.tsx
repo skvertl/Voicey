@@ -34,7 +34,7 @@ export const AboutSettings: React.FC<AboutSettingsProps> = ({
       const res = await fetch("https://api.github.com/repos/skvertl/Voicey/releases/latest");
       const data = await res.json();
       const tag = String(data?.tag_name || "").replace(/^v/, "");
-      if (tag && tag !== "0.4.3") {
+      if (tag && tag !== "0.5.0") {
         setUpdateMsg(`${t("about.updates.available")}: v${tag}`);
       } else {
         setUpdateMsg(t("about.updates.latest"));
@@ -86,7 +86,7 @@ export const AboutSettings: React.FC<AboutSettingsProps> = ({
           description={t("about.version.description")}
           grouped={true}
         >
-          <span className="text-sm font-mono">v0.4.3</span>
+          <span className="text-sm font-mono">v0.5.0</span>
         </SettingContainer>
 
         <SettingContainer

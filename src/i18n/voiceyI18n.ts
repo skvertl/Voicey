@@ -77,6 +77,9 @@ const RU: Dict = {
   "models.sortName": "Сортировка: Название",
   "models.noResults": "По вашему запросу модели не найдены.",
   "header.selectModel": "Выбрать установленную модель",
+  "setup.title": "TTS-движок не запущен",
+  "setup.desc": "Для работы локальных нейросетей нужно один раз установить Python-окружение.",
+  "setup.button": "Установить и запустить",
 
   "history.title": "История озвучивания",
   "history.clear": "Очистить",
@@ -209,6 +212,9 @@ const EN: Dict = {
   "models.sortName": "Sort: Name",
   "models.noResults": "No models match your search.",
   "header.selectModel": "Switch installed model",
+  "setup.title": "TTS engine not running",
+  "setup.desc": "One-time Python environment setup is required for local voice synthesis.",
+  "setup.button": "Install & Start Engine",
 
   "history.title": "Playback History",
   "history.clear": "Clear",

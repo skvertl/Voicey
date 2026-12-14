@@ -48,9 +48,17 @@ function App() {
     label: "Загрузка...",
   });
   const [models, setModels] = useState<ModelInfo[]>([]);
+  const [backendOnline, setBackendOnline] = useState(true);
+  const [setupState, setSetupState] = useState<{
+    running: boolean;
+    progress: number;
+    message: string;
+    error: string;
+  } | null>(null);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const settingsScrollRef = useRef<HTMLDivElement>(null);
+  const missCountRef = useRef(0);
 
   useEffect(() => {
     if (status.theme === "system") {
@@ -70,15 +78,35 @@ function App() {
         voiceyApi.getStatus(),
         voiceyApi.getModels(),
       ]);
+      missCountRef.current = 0;
+      setBackendOnline(true);
       setStatus(st);
       setModels(mdlList);
       if (st.app_language) {
         setVoiceyLanguage(st.app_language as AppLang);
       }
     } catch {
-      // ignore
+      missCountRef.current += 1;
+      if (missCountRef.current >= 5) {
+        setBackendOnline(false);
+      }
     }
   }, []);
+
+  useEffect(() => {
+    if (backendOnline) return;
+    const tauriInvoke = (window as any).__TAURI__?.core?.invoke;
+    if (!tauriInvoke) return;
+    const id = setInterval(async () => {
+      try {
+        const res = await tauriInvoke("get_setup_status");
+        setSetupState(res);
+      } catch {
+        // ignore
+      }
+    }, 800);
+    return () => clearInterval(id);
+  }, [backendOnline]);
 
   useEffect(() => {
     if (!modelMenuOpen) return;
@@ -243,6 +271,43 @@ function App() {
           className="flex-1 flex flex-col overflow-y-auto"
         >
           <div className="flex-1 flex flex-col items-center p-5 pb-8 gap-4">
+            {!backendOnline && (
+              <div className="max-w-3xl w-full rounded-2xl border border-logo-primary/50 bg-logo-primary/10 p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-sm font-semibold text-text">
+                      {t("setup.title")}
+                    </div>
+                    <div className="text-xs text-ink-2 mt-0.5">
+                      {setupState?.running ? setupState.message : t("setup.desc")}
+                    </div>
+                  </div>
+                  {!setupState?.running && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tauriInvoke = (window as any).__TAURI__?.core?.invoke;
+                        if (tauriInvoke) tauriInvoke("start_auto_setup");
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-background-ui text-white text-xs font-medium hover:opacity-90 cursor-pointer shrink-0"
+                    >
+                      {t("setup.button")}
+                    </button>
+                  )}
+                </div>
+                {setupState?.running && (
+                  <div className="w-full h-2 bg-line rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-logo-primary transition-all"
+                      style={{ width: `${Math.max(5, setupState.progress)}%` }}
+                    />
+                  </div>
+                )}
+                {setupState?.error && (
+                  <div className="text-xs text-error">{setupState.error}</div>
+                )}
+              </div>
+            )}
             {currentSection === "general" && (
               <GeneralSettings
                 status={status}

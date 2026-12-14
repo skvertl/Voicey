@@ -1,6 +1,6 @@
 [package]
 name = "voicey"
-version = "0.4.3"
+version = "0.5.0"
 description = "Fast, private, local Text-to-Speech desktop app for Windows"
 authors = ["skvertl"]
 edition = "2021"
@@ -15,3 +15,4 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-single-instance = "2"
+serde_json = "1"

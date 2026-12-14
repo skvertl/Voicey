@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.4.3-38bdf8" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.5.0-38bdf8" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0284c7" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green" />
 </p>
@@ -37,9 +37,9 @@
 
 ## Download & Install (Windows)
 
-1. Download `Voicey_0.4.3_x64-setup.exe` from [GitHub Releases](https://github.com/skvertl/Voicey/releases/latest).
+1. Download `Voicey_0.5.0_x64-setup.exe` from [GitHub Releases](https://github.com/skvertl/Voicey/releases/latest).
    > **Note on Windows SmartScreen:** Because this is an unsigned open-source build, Windows may show *"Windows protected your PC"*. Click **More info → Run anyway** to proceed.
-2. For the local Python TTS engine, run `setup.bat` once (requires Python 3.10–3.12; CUDA PyTorch recommended for GPU acceleration).
+2. Launch `Voicey.exe`. If Python dependencies are not installed yet, the built-in **First-Run Setup Wizard** will install them automatically in one click.
 
 ## Quick Start from Source
 

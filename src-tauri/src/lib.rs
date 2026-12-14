@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 use std::process::{Child, Command};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -11,6 +11,17 @@ use tauri::{
 use std::os::windows::process::CommandExt;
 
 struct BackendProcess(Mutex<Option<Child>>);
+
+#[derive(Clone, Default)]
+struct SetupStatus {
+    running: bool,
+    progress: u8,
+    message: String,
+    error: String,
+    done: bool,
+}
+
+struct SetupState(Arc<Mutex<SetupStatus>>);
 
 fn find_backend_script(app: &tauri::AppHandle) -> Option<(PathBuf, PathBuf)> {
     let mut dirs: Vec<PathBuf> = Vec::new();
@@ -37,29 +48,38 @@ fn find_backend_script(app: &tauri::AppHandle) -> Option<(PathBuf, PathBuf)> {
     None
 }
 
-fn find_pythonw(base_dir: &PathBuf) -> PathBuf {
+fn find_pythonw(base_dir: &PathBuf) -> Option<PathBuf> {
     if let Ok(env_py) = std::env::var("VOICEY_PYTHON") {
         let p = PathBuf::from(env_py);
         if p.exists() {
-            return p;
+            return Some(p);
         }
     }
-    let candidates = [
+    let mut candidates = vec![
         base_dir.join(".venv").join("Scripts").join("pythonw.exe"),
         PathBuf::from(r"D:\Voicey\.venv\Scripts\pythonw.exe"),
         PathBuf::from(r"D:\Qwen3-TTS\.venv\Scripts\pythonw.exe"),
     ];
+    if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
+        candidates.push(
+            PathBuf::from(local_app)
+                .join("Voicey")
+                .join(".venv")
+                .join("Scripts")
+                .join("pythonw.exe"),
+        );
+    }
     for c in candidates {
         if c.exists() {
-            return c;
+            return Some(c);
         }
     }
-    PathBuf::from("pythonw.exe")
+    None
 }
 
 fn spawn_backend(app: &tauri::AppHandle) -> Option<Child> {
     let (base_dir, script) = find_backend_script(app)?;
-    let python_bin = find_pythonw(&base_dir);
+    let python_bin = find_pythonw(&base_dir).unwrap_or_else(|| PathBuf::from("pythonw.exe"));
 
     let mut cmd = Command::new(python_bin);
     cmd.arg(&script).arg("--headless").current_dir(&base_dir);
@@ -67,6 +87,146 @@ fn spawn_backend(app: &tauri::AppHandle) -> Option<Child> {
     cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 
     cmd.spawn().ok()
+}
+
+fn find_system_python() -> Option<(String, Vec<&'static str>)> {
+    for (bin, args) in [("py", vec!["-3.12"]), ("py", vec!["-3"]), ("python", vec![])] {
+        let mut cmd = Command::new(bin);
+        for a in &args {
+            cmd.arg(a);
+        }
+        cmd.arg("--version");
+        #[cfg(target_os = "windows")]
+        cmd.creation_flags(0x08000000);
+        if let Ok(out) = cmd.output() {
+            if out.status.success() {
+                return Some((bin.to_string(), args));
+            }
+        }
+    }
+    None
+}
+
+#[tauri::command]
+fn get_setup_status(state: tauri::State<SetupState>) -> serde_json::Value {
+    let st = state.0.lock().unwrap().clone();
+    serde_json::json!({
+        "running": st.running,
+        "progress": st.progress,
+        "message": st.message,
+        "error": st.error,
+        "done": st.done,
+    })
+}
+
+#[tauri::command]
+fn start_auto_setup(app: tauri::AppHandle, state: tauri::State<SetupState>) -> bool {
+    {
+        let mut st = state.0.lock().unwrap();
+        if st.running {
+            return false;
+        }
+        st.running = true;
+        st.progress = 5;
+        st.message = "Checking Python...".to_string();
+        st.error.clear();
+        st.done = false;
+    }
+
+    let status_arc = state.0.clone();
+    std::thread::spawn(move || {
+        let update = |prog: u8, msg: &str| {
+            let mut st = status_arc.lock().unwrap();
+            st.progress = prog;
+            st.message = msg.to_string();
+        };
+
+        let Some((base_dir, _)) = find_backend_script(&app) else {
+            let mut st = status_arc.lock().unwrap();
+            st.running = false;
+            st.error = "Backend files not found".to_string();
+            return;
+        };
+
+        let venv_dir = std::env::var("LOCALAPPDATA")
+            .map(|p| PathBuf::from(p).join("Voicey").join(".venv"))
+            .unwrap_or_else(|_| base_dir.join(".venv"));
+
+        if !venv_dir.join("Scripts").join("pythonw.exe").exists() {
+            let mut sys_py = find_system_python();
+            if sys_py.is_none() {
+                update(15, "Installing Python 3.12 via winget...");
+                let mut w = Command::new("winget");
+                w.args([
+                    "install", "-e", "--id", "Python.Python.3.12",
+                    "--accept-source-agreements", "--accept-package-agreements",
+                ]);
+                #[cfg(target_os = "windows")]
+                w.creation_flags(0x08000000);
+                let _ = w.status();
+                sys_py = find_system_python();
+            }
+
+            let Some((py_bin, py_args)) = sys_py else {
+                let mut st = status_arc.lock().unwrap();
+                st.running = false;
+                st.error = "Python 3.10-3.12 not found. Please install Python 3.12 and retry.".to_string();
+                return;
+            };
+
+            update(30, "Creating virtual environment...");
+            let mut vcmd = Command::new(&py_bin);
+            for a in py_args {
+                vcmd.arg(a);
+            }
+            vcmd.arg("-m").arg("venv").arg(&venv_dir);
+            #[cfg(target_os = "windows")]
+            vcmd.creation_flags(0x08000000);
+            if !vcmd.status().map(|s| s.success()).unwrap_or(false) {
+                let mut st = status_arc.lock().unwrap();
+                st.running = false;
+                st.error = "Failed to create Python virtual environment.".to_string();
+                return;
+            }
+        }
+
+        let pip_py = venv_dir.join("Scripts").join("python.exe");
+        let req_file = base_dir.join("requirements.txt");
+        if req_file.exists() {
+            update(55, "Installing Voicey TTS dependencies (this may take a few minutes)...");
+            let mut pcmd = Command::new(&pip_py);
+            pcmd.args(["-m", "pip", "install", "--upgrade", "pip"]);
+            #[cfg(target_os = "windows")]
+            pcmd.creation_flags(0x08000000);
+            let _ = pcmd.status();
+
+            let mut icmd = Command::new(&pip_py);
+            icmd.arg("-m").arg("pip").arg("install").arg("-r").arg(&req_file);
+            #[cfg(target_os = "windows")]
+            icmd.creation_flags(0x08000000);
+            if !icmd.status().map(|s| s.success()).unwrap_or(false) {
+                let mut st = status_arc.lock().unwrap();
+                st.running = false;
+                st.error = "Failed to install Python packages from requirements.txt.".to_string();
+                return;
+            }
+        }
+
+        update(92, "Starting Voicey TTS engine...");
+        if let Some(child) = spawn_backend(&app) {
+            if let Some(bp) = app.try_state::<BackendProcess>() {
+                *bp.0.lock().unwrap() = Some(child);
+            }
+        }
+
+        let mut st = status_arc.lock().unwrap();
+        st.running = false;
+        st.progress = 100;
+        st.message = "Ready!".to_string();
+        st.done = true;
+    });
+
+    true
 }
 
 fn toggle_main_window(app: &tauri::AppHandle) {
@@ -93,6 +253,8 @@ pub fn run() {
                 let _ = win.set_focus();
             }
         }))
+        .manage(SetupState(Arc::new(Mutex::new(SetupStatus::default()))))
+        .invoke_handler(tauri::generate_handler![get_setup_status, start_auto_setup])
         .setup(|app| {
             let child = spawn_backend(app.handle());
             app.manage(BackendProcess(Mutex::new(child)));

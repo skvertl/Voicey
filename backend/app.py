@@ -351,6 +351,7 @@ class VoiceyBackend:
         self.strip_urls = True
         self.history_limit = 20
         self.custom_words = dict(DEFAULT_CUSTOM_WORDS)
+        self.speaker_by_model = {}
         self._load_settings()
 
         self.qwen_models = {}
@@ -363,6 +364,7 @@ class VoiceyBackend:
         self.model_lock = threading.Lock()
         self.last_used = 0.0
         self.is_speaking = False
+        self.is_paused = False
         self.is_loading = False
         self.stop_event = threading.Event()
         self.icon = None
@@ -414,6 +416,8 @@ class VoiceyBackend:
                     self.history_limit = max(5, min(100, d["history_limit"]))
                 if isinstance(d.get("custom_words"), dict):
                     self.custom_words = d["custom_words"]
+                if isinstance(d.get("speaker_by_model"), dict):
+                    self.speaker_by_model = d["speaker_by_model"]
             except Exception as e:
                 print(f"Failed to load settings: {e}", flush=True)
 
@@ -441,6 +445,7 @@ class VoiceyBackend:
                     "strip_urls": self.strip_urls,
                     "history_limit": self.history_limit,
                     "custom_words": self.custom_words,
+                    "speaker_by_model": self.speaker_by_model,
                 }, f, indent=2, ensure_ascii=False)
         except Exception as e:
             print(f"Failed to save settings: {e}", flush=True)
@@ -609,6 +614,7 @@ class VoiceyBackend:
             label = f"Спит • {model_name}"
         return {
             "speaking": self.is_speaking,
+            "paused": self.is_paused,
             "loaded": loaded,
             "loading": self.is_loading,
             "model": self.active_model,
@@ -637,15 +643,19 @@ class VoiceyBackend:
             if self.is_speaking:
                 self.stop_speaking()
             self.active_model = m
-            if m == "kokoro" and self.speaker not in KOKORO_SPEAKERS:
-                self.speaker = "sveta"
-            elif m == "silero" and self.speaker not in SILERO_SPEAKERS:
-                self.speaker = "xenia"
-            elif m.startswith("qwen") and self.speaker not in QWEN_SPEAKERS:
-                self.speaker = "ryan"
+            saved_spk = self.speaker_by_model.get(m)
+            if m == "kokoro":
+                self.speaker = saved_spk if saved_spk in KOKORO_SPEAKERS else "sveta"
+            elif m == "silero":
+                self.speaker = saved_spk if saved_spk in SILERO_SPEAKERS else "xenia"
+            elif m.startswith("qwen"):
+                self.speaker = saved_spk if saved_spk in QWEN_SPEAKERS else "ryan"
+            elif saved_spk:
+                self.speaker = saved_spk
             threading.Thread(target=self.ensure_model, daemon=True).start()
         if "speaker" in patch and isinstance(patch["speaker"], str):
             self.speaker = patch["speaker"]
+            self.speaker_by_model[self.active_model] = self.speaker
             if self.speaker in KOKORO_SPEAKERS and self.active_model == "kokoro":
                 threading.Thread(target=self.ensure_model, daemon=True).start()
         if "speed" in patch:
@@ -867,11 +877,21 @@ class VoiceyBackend:
                     self.unload_model()
 
     def stop_speaking(self):
+        self.is_paused = False
         self.stop_event.set()
         try:
             sd.stop()
         except Exception:
             pass
+
+    def toggle_pause(self):
+        if self.is_speaking:
+            self.is_paused = not self.is_paused
+            if self.is_paused:
+                try:
+                    sd.stop()
+                except Exception:
+                    pass
 
     def _post_audio(self, audio: np.ndarray, sr: int, apply_stretch: bool) -> tuple[np.ndarray, int]:
         if apply_stretch and abs(self.speed - 1.0) > 0.03:
@@ -1050,6 +1070,7 @@ class VoiceyBackend:
 
         def run_pipeline():
             self.is_speaking = True
+            self.is_paused = False
             self.stop_event.clear()
             audio_q: queue.Queue = queue.Queue(maxsize=6)
 
@@ -1088,18 +1109,55 @@ class VoiceyBackend:
                     if item is None:
                         break
                     audio, sr = item
+                    while self.is_paused and not self.stop_event.is_set():
+                        time.sleep(0.05)
                     if self.stop_event.is_set():
                         break
                     sd.play(audio, sr, device=dev_idx)
                     while sd.get_stream().active:
-                        if self.stop_event.is_set():
+                        if self.stop_event.is_set() or self.is_paused:
                             sd.stop()
                             break
                         time.sleep(0.05)
+                    while self.is_paused and not self.stop_event.is_set():
+                        time.sleep(0.05)
             finally:
                 self.is_speaking = False
+                self.is_paused = False
 
         threading.Thread(target=run_pipeline, daemon=True).start()
+
+    def export_wav(self, text: str) -> str:
+        import wave
+        text = (text or "").strip()
+        if not text:
+            return ""
+        chunks = split_into_chunks(text, strip_urls=self.strip_urls, max_chars=120)
+        if not chunks:
+            return ""
+        self.ensure_model()
+        parts = []
+        sr_out = 24000
+        with self.model_lock:
+            for chunk in chunks:
+                res = self._synthesize_chunk(chunk, self.active_model, self.speaker)
+                if res is not None:
+                    arr, sr_out = res
+                    parts.append(arr)
+            self.last_used = time.time()
+        if not parts:
+            return ""
+        full_audio = np.concatenate(parts)
+        pcm = np.clip(full_audio * 32767.0, -32768, 32767).astype(np.int16)
+        dl_dir = os.path.join(os.path.expanduser("~"), "Downloads")
+        os.makedirs(dl_dir, exist_ok=True)
+        out_path = os.path.join(dl_dir, f"Voicey_{datetime.now().strftime('%Y%m%d_%H%M%S')}.wav")
+        with wave.open(out_path, "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr_out)
+            wf.writeframes(pcm.tobytes())
+        return out_path
 
     def _copy_selection(self) -> str:
         user32 = ctypes.windll.user32
@@ -1454,6 +1512,18 @@ def api_speak_clipboard():
 def api_stop():
     backend.stop_speaking()
     return {"ok": True}
+
+
+@app.post("/api/pause")
+def api_pause():
+    backend.toggle_pause()
+    return {"paused": backend.is_paused}
+
+
+@app.post("/api/export_wav")
+def api_export_wav(req: SpeakReq):
+    path = backend.export_wav(req.text)
+    return {"path": path}
 
 
 @app.post("/api/preview")

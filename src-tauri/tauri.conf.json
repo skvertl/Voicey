@@ -19,6 +19,19 @@
         "minWidth": 760,
         "minHeight": 560,
         "resizable": true
+      },
+      {
+        "label": "overlay",
+        "title": "Voicey Overlay",
+        "url": "index.html?overlay=1",
+        "width": 270,
+        "height": 48,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false
       }
     ],
     "security": {

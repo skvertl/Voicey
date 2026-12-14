@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { Button } from "../../ui/Button";
@@ -24,6 +24,27 @@ export const AboutSettings: React.FC<AboutSettingsProps> = ({
   onAppLanguageChange,
 }) => {
   const { t } = useVoiceyI18n();
+  const [updateMsg, setUpdateMsg] = useState("");
+  const [checking, setChecking] = useState(false);
+
+  const checkUpdates = async () => {
+    setChecking(true);
+    setUpdateMsg("");
+    try {
+      const res = await fetch("https://api.github.com/repos/skvertl/Voicey/releases/latest");
+      const data = await res.json();
+      const tag = String(data?.tag_name || "").replace(/^v/, "");
+      if (tag && tag !== "0.4.3") {
+        setUpdateMsg(`${t("about.updates.available")}: v${tag}`);
+      } else {
+        setUpdateMsg(t("about.updates.latest"));
+      }
+    } catch {
+      setUpdateMsg("GitHub error");
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const themeOptions: DropdownOption[] = [
     { value: "system", label: t("about.theme.system") },
@@ -66,6 +87,24 @@ export const AboutSettings: React.FC<AboutSettingsProps> = ({
           grouped={true}
         >
           <span className="text-sm font-mono">v0.4.3</span>
+        </SettingContainer>
+
+        <SettingContainer
+          title={t("about.updates.title")}
+          description={t("about.updates.description")}
+          grouped={true}
+        >
+          <div className="flex items-center gap-3">
+            {updateMsg && <span className="text-xs text-ink-2">{updateMsg}</span>}
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={checkUpdates}
+              disabled={checking}
+            >
+              {t("about.updates.check")}
+            </Button>
+          </div>
         </SettingContainer>
 
         <SettingContainer

@@ -2,6 +2,7 @@ export type ModelId = string;
 
 export interface VoiceyStatus {
   speaking: boolean;
+  paused: boolean;
   loaded: boolean;
   loading: boolean;
   model: ModelId;
@@ -83,6 +84,8 @@ export const voiceyApi = {
     return data.text || "";
   },
   stopSpeaking: () => apiPost("/api/stop"),
+  pauseSpeaking: () => apiPost<{ paused: boolean }>("/api/pause"),
+  exportWav: (text: string) => apiPost<{ path: string }>("/api/export_wav", { text }),
   previewSpeaker: (speaker: string) => apiPost("/api/preview", { speaker }),
   cycleSpeakers: () => apiPost("/api/cycle_speakers"),
   setHotkey: (vk: number, ctrl: boolean, alt: boolean, shift: boolean, label: string) =>

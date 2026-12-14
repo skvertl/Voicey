@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Pause, Play, Square } from "lucide-react";
 import "./App.css";
 import { Sidebar, type SidebarSection } from "./components/Sidebar";
 import { GeneralSettings } from "./components/settings/general/GeneralSettings";
@@ -25,6 +25,7 @@ function App() {
     useState<SidebarSection>("general");
   const [status, setStatus] = useState<VoiceyStatus>({
     speaking: false,
+    paused: false,
     loaded: false,
     loading: false,
     model: "kokoro",
@@ -116,6 +117,10 @@ function App() {
   const activeModelName =
     models.find((m) => m.id === status.model)?.name || status.model;
 
+  const isOverlay =
+    typeof window !== "undefined" &&
+    window.location.search.includes("overlay=1");
+
   const sectionTitleKey: Record<SidebarSection, string> = {
     general: "nav.general",
     history: "nav.history",
@@ -123,6 +128,41 @@ function App() {
     advanced: "nav.advanced",
     about: "nav.about",
   };
+
+  if (isOverlay) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-between gap-3 px-4 bg-background/95 border border-logo-primary/50 rounded-full select-none text-text overflow-hidden">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+              status.paused ? "bg-warning" : "bg-logo-primary animate-pulse"
+            }`}
+          />
+          <span className="text-xs font-medium truncate">
+            {status.paused ? t("general.pause") : activeModelName}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => voiceyApi.pauseSpeaking()}
+            className="p-1.5 rounded-full hover:bg-wash text-ink-2 hover:text-text cursor-pointer"
+            title={status.paused ? t("general.resume") : t("general.pause")}
+          >
+            {status.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => voiceyApi.stopSpeaking()}
+            className="p-1.5 rounded-full hover:bg-error-wash text-error cursor-pointer"
+            title={t("general.stop")}
+          >
+            <Square className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen flex select-none bg-background text-text overflow-hidden">

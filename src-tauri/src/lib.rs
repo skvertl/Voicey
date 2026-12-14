@@ -129,6 +129,47 @@ pub fn run() {
             }
             tray_builder.build(app)?;
 
+            // Poll backend speaking state to show/hide floating mini-overlay
+            let overlay_handle = app.handle().clone();
+            std::thread::spawn(move || {
+                use std::io::{Read, Write};
+                use std::net::{SocketAddr, TcpStream};
+                use std::time::Duration;
+                let addr: SocketAddr = "127.0.0.1:47833".parse().unwrap();
+                let mut was_speaking = false;
+                loop {
+                    std::thread::sleep(Duration::from_millis(350));
+                    let mut speaking = false;
+                    if let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(200)) {
+                        let _ = stream.set_read_timeout(Some(Duration::from_millis(250)));
+                        if stream.write_all(b"GET /api/status HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n").is_ok() {
+                            let mut buf = String::new();
+                            let _ = stream.read_to_string(&mut buf);
+                            if buf.contains("\"speaking\":true") {
+                                speaking = true;
+                            }
+                        }
+                    }
+                    if speaking != was_speaking {
+                        was_speaking = speaking;
+                        if let Some(ov) = overlay_handle.get_webview_window("overlay") {
+                            if speaking {
+                                if let Ok(Some(mon)) = ov.primary_monitor() {
+                                    let size = mon.size();
+                                    let scale = mon.scale_factor();
+                                    let x = ((size.width as f64 / scale) - 270.0) / 2.0;
+                                    let y = (size.height as f64 / scale) - 96.0;
+                                    let _ = ov.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(x, y)));
+                                }
+                                let _ = ov.show();
+                            } else {
+                                let _ = ov.hide();
+                            }
+                        }
+                    }
+                }
+            });
+
             Ok(())
         })
         .on_window_event(|window, event| {

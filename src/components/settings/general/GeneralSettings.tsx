@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Play, Clipboard, Square, Volume2, Shuffle, RefreshCw, X } from "lucide-react";
+import { Play, Clipboard, Square, Pause, Download, Volume2, Shuffle, RefreshCw, X } from "lucide-react";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { Button } from "../../ui/Button";
@@ -60,6 +60,9 @@ export const GeneralSettings: React.FC<GeneralSettingsProps> = ({
   const [text, setText] = useState("");
   const [recordingKey, setRecordingKey] = useState(false);
   const [devices, setDevices] = useState<OutputDevice[]>([]);
+  const [exporting, setExporting] = useState(false);
+  const [exportedMsg, setExportedMsg] = useState("");
+  const [dragging, setDragging] = useState(false);
 
   const loadDevices = async () => {
     try {
@@ -130,12 +133,28 @@ export const GeneralSettings: React.FC<GeneralSettingsProps> = ({
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("general.ttsGroup")}>
-        <div className="px-4 py-3.5 space-y-3">
+        <div
+          className={`px-4 py-3.5 space-y-3 transition-colors ${dragging ? "bg-logo-primary/10" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={async (e) => {
+            e.preventDefault();
+            setDragging(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file && /\.(txt|md|log|csv|json)$/i.test(file.name)) {
+              const content = await file.text();
+              setText(content);
+            }
+          }}
+        >
           <div className="relative">
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={t("general.placeholder")}
+              placeholder={`${t("general.placeholder")} (${t("general.dropHint")})`}
               rows={4}
               className="w-full rounded-xl border border-line bg-background/80 px-3.5 py-2.5 pr-8 text-sm text-text placeholder:text-ink-3 focus:outline-none focus:border-logo-primary resize-y select-text transition-colors"
             />
@@ -174,23 +193,61 @@ export const GeneralSettings: React.FC<GeneralSettingsProps> = ({
                 <Clipboard className="w-3.5 h-3.5" />
                 {t("general.fromClipboard")}
               </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                disabled={!text.trim() || exporting}
+                onClick={async () => {
+                  setExporting(true);
+                  setExportedMsg("");
+                  try {
+                    const res = await voiceyApi.exportWav(text);
+                    if (res.path) {
+                      setExportedMsg(t("general.exported"));
+                      setTimeout(() => setExportedMsg(""), 3500);
+                    }
+                  } finally {
+                    setExporting(false);
+                  }
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {t("general.exportWav")}
+              </Button>
               {status.speaking && (
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => voiceyApi.stopSpeaking()}
-                  className="flex items-center gap-1.5 text-error"
-                >
-                  <Square className="w-3.5 h-3.5" />
-                  {t("general.stop")}
-                </Button>
+                <>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() => voiceyApi.pauseSpeaking()}
+                    className="flex items-center gap-1.5"
+                  >
+                    {status.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                    {status.paused ? t("general.resume") : t("general.pause")}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() => voiceyApi.stopSpeaking()}
+                    className="flex items-center gap-1.5 text-error"
+                  >
+                    <Square className="w-3.5 h-3.5" />
+                    {t("general.stop")}
+                  </Button>
+                </>
               )}
             </div>
-            {text.length > 0 && (
-              <span className="text-[11px] font-mono text-ink-3 tabular-nums">
-                {text.length}
-              </span>
-            )}
+            <div className="flex items-center gap-3">
+              {exportedMsg && (
+                <span className="text-xs text-moss font-medium">{exportedMsg}</span>
+              )}
+              {text.length > 0 && (
+                <span className="text-[11px] font-mono text-ink-3 tabular-nums">
+                  {text.length}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </SettingsGroup>

@@ -10,9 +10,13 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.4.0-38bdf8" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.4.3-38bdf8" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0284c7" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/main.png" alt="Voicey App" width="760" />
 </p>
 
 ---
@@ -25,47 +29,35 @@
   - **Silero (v5 / v4 / v3)** — ultra-fast synthesis (`~30x` faster than real-time)
   - **Qwen3-TTS (0.6B / 1.7B)** — expressive multilingual neural speech
   - **Meta MMS-TTS (14+ languages)** — Russian, English, Ukrainian, German, French, Spanish, Italian, Polish, Turkish, Korean, Hindi, Arabic, Dutch, Portuguese
-- **Speaker Preview & Cycle** — Test individual voices or cycle through all speakers in one click.
+- **Floating Mini-Overlay & Playback Controls** — Compact always-on-top pill during speech with **Pause / Resume** and **Stop**, plus **Save WAV** export to `Downloads` and **Drag & Drop** for `.txt` / `.md` files.
+- **Speaker Preview, Cycle & Per-Model Memory** — Test individual voices, cycle through all speakers, and automatically remember your favorite voice for each model.
 - **Smart Text Preprocessing** — Automatic number-to-words (`num2words`), URL stripping, Latin-to-Cyrillic phonetic fallback, and a customizable pronunciation dictionary.
-- **Full Desktop Experience** — Native WebView2 window (`pywebview`), system tray icon with minimize/restore toggle, single-instance lock, playback history, volume & speed sliders, output device selector, and auto-unload from VRAM/RAM.
+- **Native Rust (Tauri v2) Shell** — Instant window show/hide, system tray, single-instance lock, speed `0.1x–2.0x`, volume slider, output device selector, auto-unload from VRAM/RAM, and GitHub update checker.
 - **6 UI Languages & Themes** — English, Русский, Українська, Deutsch, Español, 中文 with System / Light / Dark themes.
 
-## Quick Start (Windows)
+## Download & Install (Windows)
 
-### Prerequisites
-- Windows 10 / 11
-- Python 3.10–3.12 (with CUDA PyTorch recommended for GPU acceleration)
-- Node.js 18+
+1. Download `Voicey_0.4.3_x64-setup.exe` from [GitHub Releases](https://github.com/skvertl/Voicey/releases/latest).
+   > **Note on Windows SmartScreen:** Because this is an unsigned open-source build, Windows may show *"Windows protected your PC"*. Click **More info → Run anyway** to proceed.
+2. For the local Python TTS engine, run `setup.bat` once (requires Python 3.10–3.12; CUDA PyTorch recommended for GPU acceleration).
 
-### Installation
+## Quick Start from Source
+
 ```bash
 git clone https://github.com/skvertl/Voicey.git
 cd Voicey
 setup.bat
 ```
 
-Or manually:
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-npm install --ignore-scripts
-npx vite build --base=./
-```
-
 ### Run
-Double-click `run.bat` or run:
-```bash
-.venv\Scripts\pythonw.exe backend\app.py
-```
-
-Set `VOICEY_MODELS_DIR` if you want to store downloaded models in a custom directory (defaults to `./models`).
+Double-click `run.bat` or launch the installed `Voicey.exe`.  
+Set `VOICEY_MODELS_DIR` if you want to store downloaded models in a custom directory (defaults to `./models`), or `VOICEY_PYTHON` to point to a custom `.venv\Scripts\pythonw.exe`.
 
 ## Architecture
 
+- **Desktop Shell:** Rust + Tauri v2 (`src-tauri/`)
 - **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 (`src/`)
-- **Backend:** FastAPI + Uvicorn + PyTorch + `sounddevice` + `pystray` (`backend/app.py`)
-- **Desktop Window:** Native WebView2 via `pywebview` (`backend/ui_window.py`)
+- **TTS Engine:** Python FastAPI + Uvicorn + PyTorch + `sounddevice` (`backend/app.py`)
 
 ## Contributing
 
@@ -73,7 +65,7 @@ Contributions, bug reports, and feature ideas are very welcome! See [CONTRIBUTIN
 
 ## Acknowledgments
 
-- UI structure and design components inspired by [Handy](https://github.com/cjpais/Handy) (MIT License)
+- UI layout inspired by [Handy](https://github.com/cjpais/Handy) (MIT License)
 - Local TTS engines: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), [Kokoro-Ru](https://huggingface.co/zaakirio/kokoro-ru), [Silero Models](https://github.com/snakers4/silero-models), [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS), and [Meta MMS-TTS](https://huggingface.co/facebook/mms-tts-eng)
 
 ## License

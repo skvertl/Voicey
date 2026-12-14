@@ -126,25 +126,21 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="shrink-0">
-            {m.installed ? (
+          {m.installed && (
+            <div className="shrink-0">
               <Radio checked={m.active} />
-            ) : m.downloading ? (
-              <div className="size-[18px] rounded-full border-2 border-logo-primary border-t-transparent animate-spin" />
-            ) : (
-              <DownloadMark accent />
-            )}
-          </div>
+            </div>
+          )}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-text truncate">
                 {m.name}
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-wash border border-line text-[10px] font-mono text-ink-2 shrink-0">
+              <span className="px-2 py-0.5 rounded-full bg-wash text-[11px] font-medium text-ink-2 shrink-0">
                 {m.language}
               </span>
               {m.active && (
-                <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-moss-wash text-moss shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-moss-wash text-moss shrink-0">
                   {t("models.active")}
                 </span>
               )}
@@ -183,19 +179,35 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
           className="flex justify-end"
           onClick={(e) => e.stopPropagation()}
         >
-          {m.installed && !m.active ? (
+          {m.installed ? (
+            !m.active && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await voiceyApi.deleteModel(m.id);
+                  refresh();
+                }}
+                title={t("models.delete")}
+                className="p-1.5 rounded-md text-ink-3 hover:text-error hover:bg-error-wash transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )
+          ) : m.downloading ? (
+            <div className="size-[18px] rounded-full border-2 border-logo-primary border-t-transparent animate-spin" />
+          ) : (
             <button
               type="button"
               onClick={async () => {
-                await voiceyApi.deleteModel(m.id);
+                await voiceyApi.downloadModel(m.id);
                 refresh();
               }}
-              title={t("models.delete")}
-              className="p-1.5 rounded-md text-ink-3 hover:text-error hover:bg-error-wash transition-colors cursor-pointer"
+              title={t("models.download")}
+              className="p-1.5 rounded-md hover:bg-wash transition-colors cursor-pointer"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <DownloadMark accent />
             </button>
-          ) : null}
+          )}
         </div>
       </div>
     );

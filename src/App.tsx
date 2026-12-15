@@ -21,8 +21,13 @@ import {
 
 function App() {
   const { t } = useVoiceyI18n();
-  const [currentSection, setCurrentSection] =
-    useState<SidebarSection>("general");
+  const [currentSection, setCurrentSection] = useState<SidebarSection>(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab && ["general", "history", "models", "advanced", "about"].includes(tab)) {
+      return tab as SidebarSection;
+    }
+    return "general";
+  });
   const [status, setStatus] = useState<VoiceyStatus>({
     speaking: false,
     paused: false,

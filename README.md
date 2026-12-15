@@ -16,8 +16,18 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/main.png" alt="Voicey App" width="760" />
+  <img src="docs/screenshots/main.png" alt="Voicey Main" width="760" />
 </p>
+
+<details>
+<summary><b>More screenshots (Models &amp; Settings)</b></summary>
+<br/>
+<p align="center">
+  <img src="docs/screenshots/models.png" alt="Voicey Models" width="760" />
+  <br/><br/>
+  <img src="docs/screenshots/settings.png" alt="Voicey Settings" width="760" />
+</p>
+</details>
 
 ---
 
